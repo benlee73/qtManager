@@ -11,7 +11,11 @@
 - [x] Actions run `52222071406`, 커밋 `ef8a972`: macOS 15 `just check`·E2E 35개, Windows 2025 `just check` 통과 (2026-12-28).
 - [x] 같은 run의 Windows E2E는 34개 통과·1개 실패했다. 러너의 WebView2가 157에서 158로 올라가면서 도움말 배경의 계산된 `justify-content`를 `flex-end` 대신 `flow-end`로 돌려준 것이 원인이다. 앱 스타일은 바꾸지 않고 실제 패널 위치로 확인하도록 테스트를 고쳤고, Actions run `52224746213`(커밋 `6f62018`)에서 두 OS의 `just check`·E2E 35개가 통과했다 (2026-12-28).
 - [x] 도움말을 열자마자 고른 항목이 처음 위치로 되돌아가는 기존 오류를 고쳤다. release candidate run `52227002367`의 macOS E2E 실패로 발견했고, 수정 전 앱에서 새 회귀 시나리오의 실패를 확인한 뒤 수정했다. 수정 후 macOS 로컬 `just check`와 E2E 36개 통과 (2026-12-28).
-- [ ] 위 수정을 포함한 커밋의 두 OS E2E와 설치 패키지 검사. run `52227002367`은 Windows만 성공했고 수정 전 커밋이므로 그 설치 파일은 배포하지 않는다.
+- [x] Actions release candidate run `52231433613`, 커밋 `d11c27c`: macOS 15·Windows 2025의 `just check`·E2E 각 36개와 설치 패키지 검사 통과. Windows는 무인 설치·실행 포함 (2026-12-28). 수정 전 커밋의 run `52227002367` 설치 파일은 배포하지 않았다.
+- [x] DMG 체크섬·버전 0.5.0·x86_64/arm64 확인. GitHub Releases `v0.5.0`(커밋 `d11c27c`)을 공개하고, 공개 주소에서 다시 받은 두 파일의 SHA-256이 원본과 같음을 확인 (2026-12-28).
+  - `QT-Manager_0.5.0_universal.dmg`: `db42954a9a41e896d9698968f9f69398dd20040385cb0220036570a9c93171da`
+  - `QT-Manager_0.5.0_x64-setup.exe`: `0e0572776d0fcfd14ba6925459cfc7898b66d46ff0a254c5d1ef54f192dd90da`
+- [x] Apple Silicon Mac 1대에서 설치된 0.4.0을 공개한 DMG의 0.5.0으로 교체하고 실행·첫 화면 표시 확인. 실행 뒤 운영 DB가 업데이트 전 사본과 바이트까지 같음을 확인 (2026-12-28).
 - [ ] 실제 Windows 10/11 및 Intel Mac의 릴리스 후보 설치·실행 확인.
 
 ## 0.4.0 검증
