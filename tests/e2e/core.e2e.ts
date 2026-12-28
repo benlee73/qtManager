@@ -4398,9 +4398,10 @@ describe("QT Manager desktop flow", () => {
       '[data-testid="subscription-correction-form"] input[name="year"]',
       String(nextYear),
     );
-    await browser
-      .$('[data-testid="subscription-correction-form"] select[name="month"]')
-      .selectByAttribute("value", String(nextMonth));
+    await setSelect(
+      '[data-testid="subscription-correction-form"] select[name="month"]',
+      String(nextMonth),
+    );
     await browser
       .$('[data-testid="subscription-correction-form"] button[type="submit"]')
       .click();
