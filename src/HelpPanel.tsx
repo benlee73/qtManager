@@ -58,6 +58,7 @@ export function HelpPanel({
   const sectionRefs = useRef<Partial<Record<HelpTopic, HTMLElement>>>({});
   const closeTimerRef = useRef<number | null>(null);
   const closingRef = useRef(false);
+  const initialPositionRetryRef = useRef<number | null>(null);
 
   const closePanel = useCallback(() => {
     if (closingRef.current) return;
@@ -105,6 +106,11 @@ export function HelpPanel({
   }, []);
 
   const moveToTopic = useCallback((nextTopic: HelpTopic) => {
+    // 열자마자 고른 항목을 뒤늦은 처음 위치 맞추기가 덮어쓰지 않게 한다.
+    if (initialPositionRetryRef.current !== null) {
+      window.clearTimeout(initialPositionRetryRef.current);
+      initialPositionRetryRef.current = null;
+    }
     setActiveTopic(nextTopic);
     const content = contentRef.current;
     const section = content
@@ -182,6 +188,7 @@ export function HelpPanel({
     };
     positionAtTopic();
     const retry = window.setTimeout(positionAtTopic, 250);
+    initialPositionRetryRef.current = retry;
     content.addEventListener("scroll", syncActiveTopic, { passive: true });
     return () => {
       window.clearTimeout(retry);

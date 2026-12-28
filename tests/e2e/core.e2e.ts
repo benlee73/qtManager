@@ -1009,6 +1009,47 @@ describe("QT Manager desktop flow", () => {
     await browser.setWindowSize(1120, 760);
   });
 
+  it("keeps a help topic chosen right after opening the detailed view", async () => {
+    await browser.execute(() => {
+      document
+        .querySelector<HTMLButtonElement>('[data-testid="open-help"]')
+        ?.click();
+    });
+    await waitForText("#help-title", "QT Manager 도움말");
+    // 패널은 열린 직후 처음 위치를 한 번 더 맞춘다. 그 전에 고른 항목이
+    // 뒤늦은 위치 맞추기로 되돌아가지 않아야 한다.
+    await browser.execute(() => {
+      document
+        .querySelector<HTMLButtonElement>(
+          '[data-testid="help-detailed-toggle"]',
+        )!
+        .click();
+      window.setTimeout(() => {
+        document
+          .querySelector<HTMLAnchorElement>(
+            '[data-testid="help-nav-shortcuts"]',
+          )!
+          .click();
+      }, 0);
+    });
+    await browser.pause(800);
+    expect(
+      await browser.execute(() =>
+        document
+          .querySelector('.help-layout nav a[aria-current="location"]')
+          ?.getAttribute("data-testid"),
+      ),
+    ).toBe("help-nav-shortcuts");
+    await browser.execute(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    await browser.waitUntil(
+      async () =>
+        browser.execute(() => document.querySelector("#help-title") === null),
+      { timeoutMsg: "도움말이 닫히지 않았습니다." },
+    );
+  });
+
   // 이전 기록 타입의 UI 회귀 시나리오는 새 메모 화면으로 대체했다. 구버전
   // check_items/pinned_notes 어댑터는 Rust 통합 테스트에서 계속 검증한다.
   it("requires active linked memo confirmation before distribution and cancels without recording", async () => {
