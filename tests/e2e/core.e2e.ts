@@ -705,7 +705,6 @@ describe("QT Manager desktop flow", () => {
           heightRatio: rect.height / window.innerHeight,
           flexDirection: getComputedStyle(panel).flexDirection,
           backdropDisplay: backdropStyle.display,
-          justifyContent: backdropStyle.justifyContent,
           alignItems: backdropStyle.alignItems,
           layoutRight: panel.offsetLeft + panel.offsetWidth,
           topGap: rect.top,
@@ -717,7 +716,6 @@ describe("QT Manager desktop flow", () => {
       heightRatio: expect.any(Number),
       flexDirection: "column",
       backdropDisplay: "flex",
-      justifyContent: "flex-end",
       alignItems: "stretch",
     });
     const motion = await browser.execute(() => {
@@ -741,6 +739,8 @@ describe("QT Manager desktop flow", () => {
       expect(motion.animationName).toBe("help-panel-slide-in");
       expect(motion.animationDuration).toBe("0.18s");
     }
+    // 오른쪽 정렬은 계산된 CSS 값이 아닌 실제 위치로 확인한다. WebView2 158은
+    // 같은 flex-end를 flow-end로 돌려준다.
     expect(
       await browser.execute(() => {
         const panel = document.querySelector<HTMLElement>(
