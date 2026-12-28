@@ -10,6 +10,7 @@ mod sqlite_payments;
 mod sqlite_people_management;
 mod sqlite_probe_repository;
 mod sqlite_state_transfer;
+mod sqlite_subscription_deletion;
 mod state_xlsx;
 mod system_runtime;
 

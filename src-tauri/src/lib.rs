@@ -1022,6 +1022,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             operation_commands::annual_intake_command,
             operation_commands::change_delivery_history_command,
+            operation_commands::delete_subscription_command,
+            operation_commands::restore_subscription_command,
             operation_commands::preview_subscription_correction_command,
             operation_commands::correct_subscription_command,
             operation_commands::correct_purchase_command,

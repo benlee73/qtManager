@@ -954,7 +954,7 @@ describe("QT Manager desktop flow", () => {
         )) === "location",
       { timeoutMsg: "도움말 앱 정보 섹션으로 이동하지 않았습니다." },
     );
-    await waitForText('[data-testid="support-info"]', "0.4.0");
+    await waitForText('[data-testid="support-info"]', "0.5.0");
     expect(
       await browser.execute(() => {
         const supportLabel = document.querySelector<HTMLElement>(
@@ -4435,6 +4435,135 @@ describe("QT Manager desktop flow", () => {
       corrected.purchases.filter((p) => !p.cancelled && !p.reversed)[0]
         .paymentStatus,
     ).toBe(before.purchases[0].paymentStatus);
+  });
+  it("deletes a duplicated annual subscription with undo and keeps the delivered one", async () => {
+    const name = `가상중복구독${Date.now()}`;
+    const issue = await selectedIssue();
+    const personId = await registerE2ePerson(name);
+    type Detail = {
+      subscriptions: { id: string; activeDeliveries: unknown[] }[];
+    };
+    const loadDetail = () =>
+      invokeTauri<Detail>("load_person_detail_command", { personId });
+    const deliveredId = (await loadDetail()).subscriptions[0].id;
+    await invokeTauri("record_distribution_command", {
+      request: {
+        issueYear: issue.year,
+        issueMonth: issue.startMonth,
+        subscriptionId: deliveredId,
+        quantity: 1,
+        note: null,
+      },
+    });
+    await invokeTauri("renew_subscription_command", {
+      request: {
+        personId,
+        issueYear: issue.year,
+        issueMonth: issue.startMonth,
+        quantity: 1,
+        appliedAt: null,
+        memo: null,
+        confirmOverlap: true,
+      },
+    });
+    const before = await loadDetail();
+    const duplicateId = before.subscriptions.find(
+      (subscription) => subscription.id !== deliveredId,
+    )!.id;
+    await refreshApp("중복 구독 fixture를 불러오지 못했습니다.");
+    await clickButtonByText("신청자 관리");
+    await selectManagementPerson(name);
+    await waitForText('[data-testid="person-detail"]', "구독 이력 2건");
+
+    const deleteButton = (id: string) =>
+      `[data-testid="delete-subscription"][data-record-id="${id}"]`;
+    const dialog = '[data-testid="subscription-delete-dialog"]';
+    await browser.$(deleteButton(deliveredId)).click();
+    await waitForText(dialog, "배부를 먼저 취소");
+    await waitForText(dialog, "배부 1권");
+    expect(
+      await browser
+        .$('[data-testid="confirm-delete-subscription"]')
+        .isExisting(),
+    ).toBe(false);
+    await browser.$(`${dialog} .secondary-button`).click();
+
+    await browser.$(deleteButton(duplicateId)).click();
+    await waitForText(dialog, "이 구독을 삭제할까요?");
+    expect(
+      await browser.execute(() => document.activeElement?.textContent),
+    ).toBe("돌아가기");
+    await browser.$(`${dialog} .secondary-button`).click();
+    expect(await loadDetail()).toEqual(before);
+
+    await browser.$(deleteButton(duplicateId)).click();
+    await browser.$('[data-testid="confirm-delete-subscription"]').click();
+    await waitForText(".toast", "구독을 삭제했습니다.");
+    await waitForText('[data-testid="person-detail"]', "구독 이력 1건");
+    expect((await loadDetail()).subscriptions.map(({ id }) => id)).toEqual([
+      deliveredId,
+    ]);
+
+    await dispatchShortcut("z");
+    await waitForText('[data-testid="person-detail"]', "구독 이력 2건");
+    expect(await loadDetail()).toEqual(before);
+    await dispatchShortcut("z", true);
+    await waitForText('[data-testid="person-detail"]', "구독 이력 1건");
+
+    await clickButtonByText("현장 배부");
+    await setPersonFilterPreset("전체");
+    await setInput('[data-testid="people-search"]', name);
+    await waitForText('[data-testid="person-row"]', "배부 완료");
+    await setInput('[data-testid="people-search"]', "");
+  });
+  it("deletes a monthly subscription only after its delivery is cancelled", async () => {
+    const name = `가상월삭제${Date.now()}`;
+    const issue = await selectedIssue();
+    const personId = await invokeTauri<string>(
+      "record_purchase_for_new_person_command",
+      {
+        request: {
+          name,
+          cohort: "00",
+          cohortNotApplicable: false,
+          phone: null,
+          issueYear: issue.year,
+          issueMonth: issue.startMonth,
+          quantity: 1,
+          note: null,
+        },
+      },
+    );
+    await refreshApp("1달 구독 삭제 fixture를 불러오지 못했습니다.");
+    await clickButtonByText("신청자 관리");
+    await selectManagementPerson(name);
+    await waitForText('[data-testid="person-detail"]', "배부 이력 1건");
+
+    const dialog = '[data-testid="subscription-delete-dialog"]';
+    await browser.$('[data-testid="delete-subscription"]').click();
+    await waitForText(dialog, "배부를 먼저 취소");
+    await browser.$(`${dialog} .secondary-button`).click();
+
+    await browser.execute(() =>
+      document
+        .querySelector<HTMLButtonElement>(
+          '[data-testid="delete-delivery-history"]',
+        )!
+        .focus(),
+    );
+    await browser.$('[data-testid="delete-delivery-history"]').click();
+    await browser.$('[data-testid="confirm-delete-delivery-history"]').click();
+    await waitForText('[data-testid="person-detail"]', "배부 이력 0건");
+
+    await browser.$('[data-testid="delete-subscription"]').click();
+    await waitForText(dialog, "1달 구독 1권");
+    await browser.$('[data-testid="confirm-delete-subscription"]').click();
+    await waitForText('[data-testid="person-detail"]', "구독 이력 0건");
+    const detail = await invokeTauri<{ purchases: unknown[] }>(
+      "load_person_detail_command",
+      { personId },
+    );
+    expect(detail.purchases).toEqual([]);
   });
 });
 

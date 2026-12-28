@@ -4,6 +4,15 @@ import {
   type DeliveryHistoryRecord,
 } from "./DeliveryHistoryDeleteDialog";
 import {
+  SubscriptionDeleteButton,
+  SubscriptionDeleteDialog,
+} from "./SubscriptionDeleteDialog";
+import {
+  annualDeleteTarget,
+  purchaseDeleteTarget,
+  type SubscriptionDeleteTarget,
+} from "./subscriptionDeleteTarget";
+import {
   SubscriptionCorrectionDialog,
   EditPencil,
   type CorrectionTarget,
@@ -177,6 +186,10 @@ export type PersonDetailPanelProps = {
     personId: string,
     record: DeliveryHistoryRecord,
   ) => Promise<boolean>;
+  onDeleteSubscription?: (
+    personId: string,
+    target: SubscriptionDeleteTarget,
+  ) => Promise<boolean>;
   onCorrect?: (
     work: () => Promise<unknown>,
     message: string,
@@ -223,6 +236,7 @@ function PersonDetailContent({
   onCreateMemo,
   onCorrect,
   onDeleteDeliveryHistory,
+  onDeleteSubscription,
   onUpdateMemo,
   onArchiveMemo,
   onDeleteMemo,
@@ -244,6 +258,18 @@ function PersonDetailContent({
     (p) => !p.reversed && !p.cancelled,
   );
   const [correction, setCorrection] = useState<CorrectionTarget | null>(null);
+  const [subscriptionToDelete, setSubscriptionToDelete] =
+    useState<SubscriptionDeleteTarget | null>(null);
+  const canDeleteSubscription =
+    detail.status !== "보관됨" && Boolean(onDeleteSubscription);
+  const subscriptionDeleteButton = (target: SubscriptionDeleteTarget | null) =>
+    canDeleteSubscription && target ? (
+      <SubscriptionDeleteButton
+        target={target}
+        busy={busy}
+        onSelect={setSubscriptionToDelete}
+      />
+    ) : null;
 
   return (
     <div className="person-detail-panel" data-testid="person-detail">
@@ -364,6 +390,7 @@ function PersonDetailContent({
                     }
                   />
                 )}
+                {subscriptionDeleteButton(annualDeleteTarget(subscription))}
               </div>
               {(subscription.deliveryWarnings ?? []).map((warning) => (
                 <p className="form-error" key={warning}>
@@ -388,6 +415,9 @@ function PersonDetailContent({
                 onCorrect
                   ? (value) => setCorrection({ kind: "purchase", value })
                   : undefined
+              }
+              renderDelete={(purchase) =>
+                subscriptionDeleteButton(purchaseDeleteTarget(purchase))
               }
             />
           )}
@@ -464,6 +494,14 @@ function PersonDetailContent({
           busy={busy}
           onClose={() => setDeleteHistory(null)}
           onDelete={() => onDeleteDeliveryHistory(detail.id, deleteHistory)}
+        />
+      )}
+      {subscriptionToDelete && onDeleteSubscription && (
+        <SubscriptionDeleteDialog
+          target={subscriptionToDelete}
+          busy={busy}
+          onClose={() => setSubscriptionToDelete(null)}
+          onDelete={() => onDeleteSubscription(detail.id, subscriptionToDelete)}
         />
       )}
       {correction && onCorrect && (
@@ -575,11 +613,15 @@ function PurchaseHistory({
   onEdit,
   busy = false,
   onDelete,
+  renderDelete,
 }: {
   purchases: NonNullable<PersonDetail["purchases"]>;
   busy?: boolean;
   onDelete?: (record: DeliveryHistoryRecord) => void;
   onEdit?: (purchase: NonNullable<PersonDetail["purchases"]>[number]) => void;
+  renderDelete?: (
+    purchase: NonNullable<PersonDetail["purchases"]>[number],
+  ) => ReactNode;
 }) {
   return (
     <div className="purchase-history" data-testid="purchase-history">
@@ -614,6 +656,7 @@ function PurchaseHistory({
                 onClick={() => onEdit(purchase)}
               />
             )}
+          {renderDelete?.(purchase)}
           <strong title={purchase.issue}>{purchase.issue}</strong>
           <span className="purchase-history-status">
             {!purchase.isGroupDistribution && (

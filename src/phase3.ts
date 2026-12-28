@@ -41,6 +41,13 @@ export type LinkedMemo = {
   updatedAt: string;
 };
 
+/** 구독을 삭제하기 전에 먼저 취소해야 하는 실제 배부 */
+export type ActiveDelivery = {
+  issue: string;
+  quantity: number;
+  distributedAt: string;
+};
+
 export type PersonDetail = {
   isGroup?: boolean;
   cohortNotApplicable?: boolean;
@@ -53,6 +60,7 @@ export type PersonDetail = {
   personNote?: string | null;
   subscriptions: {
     revision?: string;
+    activeDeliveries?: ActiveDelivery[];
     deliveryWarnings?: string[];
     paymentStatus?: "pending" | "confirmed" | null;
     id: string;
@@ -77,6 +85,7 @@ export type PersonDetail = {
   purchases?: {
     id?: string;
     revision?: string;
+    activeDeliveries?: ActiveDelivery[];
     note?: string | null;
     cancelled?: boolean;
     correctionOf?: string | null;
@@ -231,5 +240,26 @@ export function changeDeliveryHistoryRecord(
       purchaseId: purchaseId ?? null,
       restore,
     },
+  });
+}
+
+export type SubscriptionDeleteRequest = {
+  kind: "annual" | "purchase";
+  recordId: string;
+  expectedRevision: string;
+};
+
+export function deleteSubscription(
+  personId: string,
+  { kind, recordId, expectedRevision }: SubscriptionDeleteRequest,
+) {
+  return invoke<{ changeId: string }>("delete_subscription_command", {
+    request: { personId, kind, recordId, expectedRevision },
+  });
+}
+
+export function restoreSubscription(personId: string, changeId: string) {
+  return invoke<void>("restore_subscription_command", {
+    request: { personId, changeId },
   });
 }

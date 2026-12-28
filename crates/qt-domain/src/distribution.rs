@@ -125,6 +125,24 @@ pub fn plan_distribution(
     })
 }
 
+/// 취소되지 않고 실제 전달로 남아 있는 배부만 고른다. 호 구분 없이 보므로
+/// 구독 기간을 정정해 기간 밖이 된 배부도 포함한다.
+pub fn active_distributions<'a>(
+    subscription_id: &str,
+    distributions: &'a [Distribution],
+) -> Vec<&'a Distribution> {
+    distributions
+        .iter()
+        .filter(|item| {
+            item.subscription_id == subscription_id
+                && item.reversal_of.is_none()
+                && !distributions
+                    .iter()
+                    .any(|other| other.reversal_of.as_deref() == Some(&item.id))
+        })
+        .collect()
+}
+
 fn net_distributed(
     subscription: &Subscription,
     selected_issue: Issue,
@@ -285,5 +303,23 @@ mod tests {
                 .status,
             DistributionStatus::Undistributed
         );
+    }
+
+    #[test]
+    fn active_distributions_keep_only_uncancelled_handovers_of_the_subscription() {
+        let cancelled = distribution("cancelled", 1, None);
+        let reversal = distribution("reversal", 1, Some("cancelled"));
+        let delivered = distribution("delivered", 2, None);
+        let other = Distribution {
+            subscription_id: "subscription-2".into(),
+            ..distribution("other", 1, None)
+        };
+        let history = [reversal, cancelled, delivered.clone(), other];
+
+        assert_eq!(
+            active_distributions("subscription-1", &history),
+            vec![&delivered]
+        );
+        assert!(active_distributions("subscription-1", &history[..2]).is_empty());
     }
 }

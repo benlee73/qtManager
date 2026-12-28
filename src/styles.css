@@ -2384,11 +2384,10 @@ kbd {
 }
 .purchase-history-row {
   position: relative;
-  padding-right: 38px;
 }
-.edit-pencil {
+.edit-pencil,
+.subscription-delete {
   position: absolute;
-  right: 7px;
   top: 9px;
   display: grid;
   place-items: center;
@@ -2399,6 +2398,17 @@ kbd {
   color: var(--muted);
   background: transparent;
   border: 0;
+}
+.edit-pencil {
+  right: 37px;
+}
+.subscription-delete {
+  right: 7px;
+  font-size: 20px;
+  line-height: 1;
+}
+.subscription-delete:hover {
+  color: var(--red);
 }
 .edit-pencil:hover {
   color: var(--text);
@@ -2449,7 +2459,8 @@ kbd {
   justify-content: flex-end;
   gap: 8px;
 }
-.subscription-actions .edit-pencil {
+.subscription-actions .edit-pencil,
+.subscription-actions .subscription-delete {
   position: static;
   flex: 0 0 28px;
 }
@@ -2526,6 +2537,29 @@ kbd {
     opacity: 1;
     pointer-events: auto;
   }
+}
+.subscription-delete-dialog {
+  width: min(460px, 100%);
+}
+.subscription-delete-note {
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+.subscription-delete-list {
+  margin: 12px 0 16px;
+  padding-left: 1.2rem;
+  font-size: var(--font-sm);
+  line-height: 1.6;
+}
+.subscription-delete-list time {
+  margin-left: 8px;
+  color: var(--muted);
+}
+.subscription-delete-notes {
+  color: var(--muted);
+}
+.subscription-delete-warning {
+  color: var(--red);
 }
 .delivery-history-delete-dialog {
   width: min(440px, 100%);

@@ -26,6 +26,20 @@ impl OneTimePurchase {
             }]
         })
     }
+    /// 취소되지 않고 실제 전달로 남아 있는 배부만 고른다.
+    pub fn active_deliveries(&self) -> Vec<PurchaseDelivery> {
+        let records = self.deliveries();
+        records
+            .iter()
+            .filter(|item| {
+                item.reversal_of.is_none()
+                    && !records
+                        .iter()
+                        .any(|other| other.reversal_of.as_deref() == Some(&item.id))
+            })
+            .cloned()
+            .collect()
+    }
     pub fn delivered_quantity(&self, issue: Issue) -> u32 {
         self.deliveries()
             .iter()

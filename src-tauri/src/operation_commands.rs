@@ -116,6 +116,58 @@ pub(crate) fn change_delivery_history_command(
 }
 
 #[tauri::command]
+pub(crate) fn delete_subscription_command(
+    app: tauri::AppHandle,
+    request: qt_application::DeleteSubscriptionRequest,
+) -> Result<qt_application::SubscriptionDeletion, String> {
+    let mut repo = open_operational_repository(&app)?;
+    let runtime = SystemRuntime;
+    let logger = event_logger(&app);
+    logger.info("subscription_delete_started");
+    let result = qt_application::delete_subscription(
+        &mut repo,
+        &RuntimeServices {
+            clock: &runtime,
+            ids: &runtime,
+        },
+        request,
+    )
+    .map_err(|e| e.to_string());
+    if result.is_ok() {
+        logger.info("subscription_delete_completed");
+    } else {
+        logger.error("subscription_delete_failed");
+    }
+    result
+}
+
+#[tauri::command]
+pub(crate) fn restore_subscription_command(
+    app: tauri::AppHandle,
+    request: qt_application::RestoreSubscriptionRequest,
+) -> Result<(), String> {
+    let mut repo = open_operational_repository(&app)?;
+    let runtime = SystemRuntime;
+    let logger = event_logger(&app);
+    logger.info("subscription_restore_started");
+    let result = qt_application::restore_subscription(
+        &mut repo,
+        &RuntimeServices {
+            clock: &runtime,
+            ids: &runtime,
+        },
+        request,
+    )
+    .map_err(|e| e.to_string());
+    if result.is_ok() {
+        logger.info("subscription_restore_completed");
+    } else {
+        logger.error("subscription_restore_failed");
+    }
+    result
+}
+
+#[tauri::command]
 pub(crate) fn preview_purchase_correction_command(
     app: tauri::AppHandle,
     request: CorrectPurchaseRequest,

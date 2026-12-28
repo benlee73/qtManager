@@ -11,7 +11,7 @@ mod subscription;
 
 pub use distribution::{
     Distribution, DistributionAssessment, DistributionStatus, PlannedDistribution,
-    assess_distribution, plan_distribution,
+    active_distributions, assess_distribution, plan_distribution,
 };
 pub use issue::Issue;
 pub use records::{ChangeLog, CheckItem, CheckItemStatus, Memo, MemoStatus, Person, PersonStatus};

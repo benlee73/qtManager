@@ -1,5 +1,6 @@
 import { deliveryHistoryAction } from "./deliveryHistoryAction";
 import { personEditAction } from "./personEditAction";
+import { subscriptionDeletionAction } from "./subscriptionDeletionAction";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EditDialog, RegisterDialog, RenewDialog } from "./Phase3Dialogs";
@@ -31,6 +32,7 @@ import {
   changeDeliveryHistoryRecord,
   loadPersonDetail,
   deletePerson,
+  deleteSubscription,
   setPersonArchived,
 } from "./phase3";
 
@@ -332,6 +334,17 @@ export function ManagementScreen({
             }, "배부 이력을 삭제했습니다.");
             if (saved && deletion)
               recordAction(deliveryHistoryAction(personId, deletion));
+            return saved;
+          }}
+          onDeleteSubscription={async (personId, target) => {
+            let changeId = "";
+            const saved = await mutate(async () => {
+              changeId = (await deleteSubscription(personId, target)).changeId;
+            }, "구독을 삭제했습니다.");
+            if (saved)
+              recordAction(
+                subscriptionDeletionAction(personId, target, changeId),
+              );
             return saved;
           }}
           onCorrect={mutate}

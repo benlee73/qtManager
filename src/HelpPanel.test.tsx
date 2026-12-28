@@ -66,7 +66,10 @@ describe("HelpPanel", () => {
     expect(markup).toContain('data-testid="help-search"');
     expect(markup).toContain("받은 백업 엑셀이 있다면 신청자 관리");
     expect(markup).toContain('class="help-card"');
-    expect(markup).toContain("도움말 2026-10-19");
+    expect(markup).toContain("도움말 2026-12-28");
+    expect(markup).toContain("연필 옆의 × 버튼으로 삭제합니다");
+    expect(markup).toContain("배부를 먼저 취소해야 삭제할 수 있습니다");
+    expect(markup).toContain("XLSX 백업을 가져오면 지운 구독이 다시 생기고");
     expect(markup).not.toContain("인터넷 없이 보는 사용법");
     expect(markup).not.toContain("->");
     expect(markup).toContain('class="help-step-copy"');

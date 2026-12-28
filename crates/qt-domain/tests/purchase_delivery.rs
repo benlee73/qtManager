@@ -70,3 +70,25 @@ fn group_and_financial_reversal_are_not_implicit_monthly_deliveries() {
     p.reversal_of = Some("other".into());
     assert!(p.deliveries().is_empty());
 }
+#[test]
+fn active_deliveries_exclude_cancelled_handovers() {
+    let mut p = purchase();
+    let initial = p.deliveries()[0].clone();
+    assert_eq!(p.active_deliveries(), vec![initial.clone()]);
+    let cancelled = vec![
+        initial.clone(),
+        PurchaseDelivery {
+            id: "cancel".into(),
+            reversal_of: Some(initial.id.clone()),
+            ..initial.clone()
+        },
+    ];
+    p.delivery_records = Some(cancelled.clone());
+    assert!(p.active_deliveries().is_empty());
+    let redelivered = PurchaseDelivery {
+        id: "redelivery".into(),
+        ..initial
+    };
+    p.delivery_records = Some([cancelled, vec![redelivered.clone()]].concat());
+    assert_eq!(p.active_deliveries(), vec![redelivered]);
+}

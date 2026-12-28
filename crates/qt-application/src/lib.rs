@@ -58,12 +58,12 @@ pub use phase2::{
     update_check_item_status, update_memo, update_memo_status, update_pinned_note,
 };
 pub use phase3::{
-    DistributionView, DuplicateCandidate, LinkedCheckItemView, LinkedMemoView, ManagedPersonRecord,
-    PeopleManagement, PeopleManagementRepository, PersonDetail, PersonSummary, PurchaseView,
-    RegisterPersonRequest, RenewSubscriptionRequest, SubscriptionPeriodState, SubscriptionView,
-    UpdatePersonRequest, delete_person, issue_containing_date, load_people_management,
-    load_person_detail, preview_duplicates, register_person, renew_subscription,
-    set_person_archived, update_person,
+    ActiveDeliveryView, DistributionView, DuplicateCandidate, LinkedCheckItemView, LinkedMemoView,
+    ManagedPersonRecord, PeopleManagement, PeopleManagementRepository, PersonDetail, PersonSummary,
+    PurchaseView, RegisterPersonRequest, RenewSubscriptionRequest, SubscriptionPeriodState,
+    SubscriptionView, UpdatePersonRequest, delete_person, issue_containing_date,
+    load_people_management, load_person_detail, preview_duplicates, register_person,
+    renew_subscription, set_person_archived, update_person,
 };
 pub use phase4::{
     ApplyStateImportRequest, ImportMode, ImportPreview, MergePersonConflict, MergePersonResolution,
@@ -204,6 +204,10 @@ pub enum ApplicationError {
         "이 신청자는 구독·배부·개별 구매·메모 이력이 있어 삭제할 수 없습니다. 대신 보관해 주세요."
     )]
     PersonHasHistory,
+    #[error(
+        "실제로 배부한 기록이 있어 구독을 삭제할 수 없습니다. 배부 이력에서 배부를 먼저 취소해 주세요."
+    )]
+    SubscriptionHasDeliveries,
     #[error("추가할 스프레드시트 행을 한 개 이상 선택해 주세요.")]
     NoApplicationRowsSelected,
     #[error("{0}행은 이미 추가한 스프레드시트 행입니다.")]
@@ -327,3 +331,10 @@ pub use purchase_delivery::{
 };
 
 pub use operations::preview_purchase_correction;
+
+mod subscription_deletion;
+pub use subscription_deletion::{
+    DeleteSubscriptionRequest, RestoreSubscriptionRequest, SubscriptionDeletion,
+    SubscriptionDeletionKind, SubscriptionDeletionRepository, SubscriptionRecords,
+    delete_subscription, restore_subscription,
+};

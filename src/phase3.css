@@ -591,7 +591,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 7rem 9rem;
   gap: 1rem;
-  padding: 0.65rem 0.2rem;
+  /* 오른쪽 여백은 연필과 삭제 버튼이 처리 시각을 가리지 않게 비운다. */
+  padding: 0.65rem 72px 0.65rem 0.2rem;
   border-bottom: 1px solid var(--line);
   font-size: var(--font-sm);
 }

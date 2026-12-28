@@ -531,3 +531,70 @@ it("offers row deletion for valid regular and group history and hides cancelled 
   );
   expect(archived).not.toContain('data-testid="delete-delivery-history"');
 });
+
+it("offers subscription deletion beside the pencil only for records that can be deleted", () => {
+  const props = {
+    busy: false,
+    onEdit: vi.fn(),
+    onRenew: vi.fn(),
+    onToggleArchived: vi.fn(),
+    onCorrect: vi.fn(async () => true),
+    onDeleteSubscription: vi.fn(async () => true),
+  };
+  const monthly = {
+    ...detail.purchases![0],
+    id: "monthly",
+    revision: "monthly-revision",
+  };
+  const person = {
+    ...detail,
+    subscriptions: [
+      { ...detail.subscriptions[0], revision: "current-revision" },
+      { ...detail.subscriptions[1], revision: "scheduled-revision" },
+    ],
+    purchases: [
+      monthly,
+      { ...monthly, id: "monthly-cancelled", cancelled: true },
+      { ...monthly, id: "monthly-reversal", reversed: true },
+    ],
+  };
+  const deletable = (html: string) =>
+    [
+      ...html.matchAll(
+        /data-testid="delete-subscription" data-record-id="([^"]+)"/g,
+      ),
+    ].map((match) => match[1]);
+
+  const html = renderToStaticMarkup(
+    <PersonDetailPanel {...props} detail={person} />,
+  );
+  expect(deletable(html)).toEqual([
+    "subscription-current",
+    "subscription-scheduled",
+    "monthly",
+  ]);
+  expect(html).toMatch(
+    /aria-label="1년 구독 수정".*?data-record-id="subscription-current"/s,
+  );
+  expect(
+    deletable(
+      renderToStaticMarkup(
+        <PersonDetailPanel
+          {...props}
+          detail={{ ...person, status: "보관됨" }}
+        />,
+      ),
+    ),
+  ).toEqual([]);
+  expect(
+    deletable(
+      renderToStaticMarkup(
+        <PersonDetailPanel
+          {...props}
+          detail={person}
+          onDeleteSubscription={undefined}
+        />,
+      ),
+    ),
+  ).toEqual([]);
+});

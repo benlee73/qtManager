@@ -1,7 +1,7 @@
 use qt_domain::{
     ChangeLog, CheckItem, Distribution, Issue, Memo, MemoStatus, OneTimePurchase, Person,
-    PersonStatus, Subscription, SubscriptionSource, SubscriptionStatus, format_phone,
-    normalize_phone,
+    PersonStatus, Subscription, SubscriptionSource, SubscriptionStatus, active_distributions,
+    format_phone, normalize_phone,
 };
 use serde::{Deserialize, Serialize};
 
@@ -106,9 +106,19 @@ pub enum SubscriptionPeriodState {
     Archived,
 }
 
+/// 구독을 삭제하기 전에 먼저 취소해야 하는 실제 배부.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveDeliveryView {
+    pub issue: String,
+    pub quantity: u32,
+    pub distributed_at: String,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubscriptionView {
+    pub active_deliveries: Vec<ActiveDeliveryView>,
     pub delivery_warnings: Vec<String>,
     pub revision: String,
     pub payment_status: Option<qt_domain::PaymentStatus>,
@@ -156,6 +166,7 @@ pub struct DistributionView {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PurchaseView {
+    pub active_deliveries: Vec<ActiveDeliveryView>,
     pub id: String,
     pub revision: String,
     pub correction_of: Option<String>,
@@ -319,6 +330,14 @@ pub fn load_person_detail<R: PeopleManagementRepository>(
             let (issue, mut view) = subscription_view(item, reference_issue)?;
             view.delivery_warnings =
                 crate::operations::subscription_delivery_conflicts(item, &record.distributions)?;
+            view.active_deliveries = active_distributions(&item.id, &record.distributions)
+                .into_iter()
+                .map(|delivery| ActiveDeliveryView {
+                    issue: delivery.issue.display_name(),
+                    quantity: delivery.quantity,
+                    distributed_at: delivery.distributed_at.clone(),
+                })
+                .collect();
             Ok::<_, ApplicationError>((issue, view))
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -405,6 +424,18 @@ pub fn load_person_detail<R: PeopleManagementRepository>(
     let purchases = purchases
         .into_iter()
         .map(|item| PurchaseView {
+            active_deliveries: if cancelled.contains(&item.id) {
+                Vec::new()
+            } else {
+                item.active_deliveries()
+                    .into_iter()
+                    .map(|delivery| ActiveDeliveryView {
+                        issue: delivery.issue.display_name(),
+                        quantity: delivery.quantity,
+                        distributed_at: delivery.distributed_at,
+                    })
+                    .collect()
+            },
             revision: serde_json::to_string(&item).expect("purchase serializes"),
             cancelled: cancelled.contains(&item.id),
             id: item.id,
@@ -455,6 +486,7 @@ fn subscription_view(
     Ok((
         subscription.start_issue,
         SubscriptionView {
+            active_deliveries: Vec::new(),
             delivery_warnings: Vec::new(),
             revision: serde_json::to_string(subscription).expect("subscription serializes"),
             payment_status: subscription.payment_status,
